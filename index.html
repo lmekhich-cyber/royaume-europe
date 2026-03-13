@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Royaumes d'Europe & dynasties</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      background: #f5f5f8;
+      color: #222;
+    }
+    header, footer {
+      background: #1f2933;
+      color: #fff;
+      padding: 1rem 2rem;
+    }
+    main {
+      padding: 1.5rem 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    section {
+      margin-bottom: 2rem;
+      background: #fff;
+      padding: 1rem 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    #controls {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #characterList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .character-card {
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 0.75rem;
+      width: 220px;
+      background: #fafafa;
+    }
+    .character-card h4 {
+      margin: 0 0 0.25rem;
+    }
+    #relationsDiagram {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .relation {
+      border-left: 3px solid #2563eb;
+      padding-left: 0.75rem;
+    }
+    .relation span {
+      display: block;
+    }
+    #timelineContainer {
+      position: relative;
+      padding: 1rem 0;
+      min-height: 80px;
+    }
+    .timeline-line {
+      height: 2px;
+      background: #ccc;
+      position: relative;
+      margin: 1rem 0;
+    }
+    .timeline-event {
+      position: absolute;
+      transform: translateX(-50%);
+      padding-top: 0.5rem;
+      font-size: 0.85rem;
+      max-width: 160px;
+    }
+    .timeline-dot {
+      width: 10px;
+      height: 10px;
+      background: #2563eb;
+      border-radius: 50%;
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Royaumes d'Europe, dynasties et alliances</h1>
+    <p>Explore les royaumes, les grandes figures, les mariages et les lignées.</p>
+  </header>
+
+  <main>
+    <section id="controls">
+      <div>
+        <label for="kingdomSelect"><strong>Royaume :</strong></label>
+        <select id="kingdomSelect"></select>
+      </div>
+      <div>
+        <label for="timelineRange"><strong>Période :</strong></label>
+        <input type="range" id="timelineRange" min="1000" max="1900" step="50" value="1500">
+        <span id="timelineLabel">1500</span>
+      </div>
+    </section>
+
+    <section id="kingdomInfo">
+      <h2 id="kingdomName">Sélectionne un royaume</h2>
+      <p id="kingdomDescription"></p>
+    </section>
+
+    <section id="characters">
+      <h3>Grands personnages</h3>
+      <div id="characterList"></div>
+    </section>
+
+    <section id="relations">
+      <h3>Schéma des relations (mariages & enfants)</h3>
+      <div id="relationsDiagram"></div>
+    </section>
+
+    <section id="timeline">
+      <h3>Frise chronologique</h3>
+      <div id="timelineContainer"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Projet historique — visualisation des dynasties européennes.</p>
+  </footer>
+
+  <script>
+    const kingdoms = [
+      {
+        id: "france",
+        name: "Royaume de France",
+        period: "987–1792",
+        description: "Monarchie capétienne, puis Valois et Bourbons.",
+        characters: [
+          {
+            id: "huguesCapet",
+            name: "Hugues Capet",
+            birth: 939,
+            death: 996,
+            title: "Roi de France",
+            notes: "Fondateur de la dynastie capétienne."
+          },
+          {
+            id: "louisXIV",
+            name: "Louis XIV",
+            birth: 1638,
+            death: 1715,
+            title: "Roi de France",
+            notes: "Le Roi-Soleil, symbole de la monarchie absolue."
+          },
+          {
+            id: "marieTherese",
+            name: "Marie-Thérèse d'Autriche",
+            birth: 1638,
+            death: 1683,
+            title: "Reine de France",
+            notes: "Épouse de Louis XIV."
+          }
+        ],
+        relations: [
+          {
+            type: "mariage",
+            from: "louisXIV",
+            to: "marieTherese",
+            year: 1660
+          }
+        ],
+        events: [
+          { year: 987, label: "Avènement d'Hugues Capet" },
+          { year: 1643, label: "Début du règne de Louis XIV" },
+          { year: 1685, label: "Révocation de l'Édit de Nantes" }
+        ]
+      }
+    ];
+
+    const kingdomSelect = document.getElementById("kingdomSelect");
+    const timelineRange = document.getElementById("timelineRange");
+    const timelineLabel = document.getElementById("timelineLabel");
+
+    const kingdomName = document.getElementById("kingdomName");
+    const kingdomDescription = document.getElementById("kingdomDescription");
+    const characterList = document.getElementById("characterList");
+    const relationsDiagram = document.getElementById("relationsDiagram");
+    const timelineContainer = document.getElementById("timelineContainer");
+
+    function init() {
+      kingdoms.forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k.id;
+        opt.textContent = `${k.name} (${k.period})`;
+        kingdomSelect.appendChild(opt);
+      });
+
+      kingdomSelect.addEventListener("change", () => {
+        const k = kingdoms.find(x => x.id === kingdomSelect.value);
+        if (k) renderKingdom(k);
+      });
+
+      timelineRange.addEventListener("input", () => {
+        timelineLabel.textContent = timelineRange.value;
+      });
+
+      if (kingdoms.length > 0) {
+        kingdomSelect.value = kingdoms[0].id;
+        renderKingdom(kingdoms[0]);
+      }
+    }
+
+    function renderKingdom(k) {
+      kingdomName.textContent = `${k.name} (${k.period})`;
+      kingdomDescription.textContent = k.description || "";
+
+      renderCharacters(k);
+      renderRelations(k);
+      renderTimeline(k);
+    }
+
+    function renderCharacters(k) {
+      characterList.innerHTML = "";
+      k.characters.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "character-card";
+        card.innerHTML = `
+          <h4>${c.name}</h4>
+          <div><strong>Titre :</strong> ${c.title || "—"}</div>
+          <div><strong>Dates :</strong> ${c.birth || "?"} – ${c.death || "?"}</div>
+          <div><small>${c.notes || ""}</small></div>
+        `;
+        characterList.appendChild(card);
+      });
+    }
+
+    function renderRelations(k) {
+      relationsDiagram.innerHTML = "";
+      if (!k.relations || k.relations.length === 0) {
+        relationsDiagram.textContent = "Aucune relation renseignée pour ce royaume.";
+        return;
+      }
+
+      k.relations.forEach(r => {
+        const from = k.characters.find(c => c.id === r.from);
+        const to = k.characters.find(c => c.id === r.to);
+
+        const div = document.createElement("div");
+        div.className = "relation";
+        div.innerHTML = `
+          <span><strong>Type :</strong> ${r.type}</span>
+          <span><strong>Entre :</strong> ${from ? from.name : r.from} et ${to ? to.name : r.to}</span>
+          <span><strong>Année :</strong> ${r.year || "?"}</span>
+        `;
+        relationsDiagram.appendChild(div);
+      });
+    }
+
+    function renderTimeline(k) {
+      timelineContainer.innerHTML = "";
+
+      if (!k.events || k.events.length === 0) {
+        timelineContainer.textContent = "Aucun événement renseigné pour ce royaume.";
+        return;
+      }
+
+      const line = document.createElement("div");
+      line.className = "timeline-line";
+      timelineContainer.appendChild(line);
+
+      const years = k.events.map(e => e.year);
+      const minYear = Math.min(...years);
+      const maxYear = Math.max(...years);
+
+      k.events.forEach(e => {
+        const ev = document.createElement("div");
+        ev.className = "timeline-event";
+
+        const dot = document.createElement("div");
+        dot.className = "timeline-dot";
+
+        const ratio = (e.year - minYear) / (maxYear - minYear || 1);
+        ev.style.left = `${5 + ratio * 90}%`;
+
+        ev.appendChild(dot);
+        const label = document.createElement("div");
+        label.textContent = `${e.year} — ${e.label}`;
+        ev.appendChild(label);
+
+        timelineContainer.appendChild(ev);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
